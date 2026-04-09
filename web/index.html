@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>gAIn — Hypertrophy Optimization</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="app-shell">
+    <section class="hero card">
+      <div>
+        <p class="eyebrow">Machine Learning for Hypertrophy Optimization</p>
+        <h1>gAIn</h1>
+        <p class="hero-copy">
+          Predict muscle-growth potential from training variables, compare an ML regressor against a heuristic baseline,
+          and inspect dedicated research graphs for score distribution, feature importance, and model error.
+        </p>
+      </div>
+      <button id="retrainButton" class="secondary-button">Retrain models</button>
+    </section>
+
+    <section class="grid-layout">
+      <form id="predictForm" class="card controls-panel">
+        <div class="panel-header">
+          <h2>Training Inputs</h2>
+          <p>Adjust the variables and predict growth potential.</p>
+        </div>
+
+        <div class="form-grid">
+          <label>
+            Muscle group
+            <select name="muscle_group" id="muscle_group">
+              <option value="chest">Chest</option>
+              <option value="back">Back</option>
+              <option value="legs">Legs</option>
+              <option value="shoulders">Shoulders</option>
+              <option value="biceps">Biceps</option>
+              <option value="triceps">Triceps</option>
+            </select>
+          </label>
+
+          <label>
+            Weekly sets
+            <input type="range" min="4" max="30" step="1" name="weekly_sets" id="weekly_sets" />
+            <span class="slider-value" id="weekly_sets_value"></span>
+          </label>
+
+          <label>
+            Reps per set
+            <input type="number" min="4" max="25" step="1" name="reps_per_set" id="reps_per_set" />
+          </label>
+
+          <label>
+            Average rep range
+            <input type="number" min="4" max="25" step="0.1" name="avg_rep_range" id="avg_rep_range" />
+          </label>
+
+          <label>
+            Frequency per week
+            <input type="number" min="1" max="5" step="1" name="frequency_per_week" id="frequency_per_week" />
+          </label>
+
+          <label>
+            Average load / RPE
+            <input type="number" min="5" max="10" step="0.1" name="avg_rpe" id="avg_rpe" />
+          </label>
+
+          <label>
+            Exercise type
+            <select name="exercise_type" id="exercise_type">
+              <option value="compound">Compound</option>
+              <option value="isolation">Isolation</option>
+              <option value="mixed">Mixed</option>
+            </select>
+          </label>
+
+          <label>
+            Rest time (seconds)
+            <input type="number" min="30" max="300" step="5" name="rest_time_seconds" id="rest_time_seconds" />
+          </label>
+
+          <label>
+            Body weight
+            <input type="number" min="45" max="160" step="0.1" name="body_weight" id="body_weight" />
+          </label>
+
+          <label>
+            Training age (years)
+            <input type="number" min="0" max="20" step="0.1" name="training_age_years" id="training_age_years" />
+          </label>
+
+          <label>
+            Sleep estimate (hours)
+            <input type="number" min="4" max="10" step="0.1" name="sleep_hours" id="sleep_hours" />
+          </label>
+
+          <label>
+            Calorie state
+            <select name="calorie_state" id="calorie_state">
+              <option value="deficit">Deficit</option>
+              <option value="maintenance">Maintenance</option>
+              <option value="surplus">Surplus</option>
+            </select>
+          </label>
+
+          <label>
+            Protein intake (g/kg)
+            <input type="number" min="0.5" max="3.5" step="0.05" name="protein_g_per_kg" id="protein_g_per_kg" />
+          </label>
+        </div>
+
+        <button type="submit" class="primary-button">Predict Growth Potential</button>
+      </form>
+
+      <section class="results-column">
+        <article class="card results-panel">
+          <div class="panel-header">
+            <h2>Prediction</h2>
+            <p>Continuous score output with heuristic comparison.</p>
+          </div>
+
+          <div class="score-row">
+            <div>
+              <span class="metric-label">Hypertrophy score</span>
+              <div id="scoreValue" class="score-value">--</div>
+            </div>
+            <div>
+              <span class="metric-label">Category</span>
+              <div id="categoryBadge" class="category-badge neutral">Awaiting input</div>
+            </div>
+          </div>
+
+          <div class="comparison-grid">
+            <div class="comparison-card">
+              <span class="metric-label">Best model</span>
+              <strong id="modelName">--</strong>
+            </div>
+            <div class="comparison-card">
+              <span class="metric-label">Heuristic baseline</span>
+              <strong id="heuristicValue">--</strong>
+            </div>
+            <div class="comparison-card">
+              <span class="metric-label">Suggested weekly volume</span>
+              <strong id="volumeRange">--</strong>
+            </div>
+            <div class="comparison-card">
+              <span class="metric-label">Volume position</span>
+              <strong id="volumePosition">--</strong>
+            </div>
+          </div>
+
+          <div class="comparison-grid score-context-grid">
+            <div class="comparison-card">
+              <span class="metric-label">Predicted percentile</span>
+              <strong id="percentileValue">--</strong>
+            </div>
+            <div class="comparison-card">
+              <span class="metric-label">ML vs heuristic gap</span>
+              <strong id="heuristicGapValue">--</strong>
+            </div>
+            <div class="comparison-card">
+              <span class="metric-label">Recovery index</span>
+              <strong id="recoveryIndexValue">--</strong>
+            </div>
+          </div>
+        </article>
+
+        <article class="card chart-panel">
+          <div class="panel-header">
+            <h2>Live Volume Slider</h2>
+            <p>Watch the projected hypertrophy score change as volume moves.</p>
+          </div>
+          <canvas id="projectionCanvas" width="800" height="340"></canvas>
+        </article>
+
+        <article class="card graph-panel">
+          <div class="panel-header">
+            <h2>Graphs</h2>
+            <p>A dedicated section for research and prediction visuals.</p>
+          </div>
+
+          <div class="graph-grid">
+            <section class="graph-card">
+              <div class="graph-card-header">
+                <h3>Readiness Profile</h3>
+                <p>How the current setup scores across core training dimensions.</p>
+              </div>
+              <canvas id="readinessCanvas" width="520" height="280"></canvas>
+            </section>
+
+            <section class="graph-card">
+              <div class="graph-card-header">
+                <h3>ML vs Heuristic</h3>
+                <p>Current prediction compared with the heuristic baseline.</p>
+              </div>
+              <canvas id="comparisonCanvas" width="520" height="280"></canvas>
+            </section>
+
+            <section class="graph-card">
+              <div class="graph-card-header">
+                <h3>Model Error Comparison</h3>
+                <p>RMSE and MAE across trained regressors and the baseline.</p>
+              </div>
+              <canvas id="metricsCanvas" width="520" height="280"></canvas>
+            </section>
+
+            <section class="graph-card">
+              <div class="graph-card-header">
+                <h3>Score Distribution</h3>
+                <p>Distribution of synthetic hypertrophy targets used for training.</p>
+              </div>
+              <canvas id="distributionCanvas" width="520" height="280"></canvas>
+            </section>
+
+            <section class="graph-card wide">
+              <div class="graph-card-header">
+                <h3>Feature Importance</h3>
+                <p>Top feature contributions from the selected regression model.</p>
+              </div>
+              <canvas id="importanceCanvas" width="1080" height="320"></canvas>
+            </section>
+
+            <section class="graph-card wide">
+              <div class="graph-card-header">
+                <h3>Prediction Scatter</h3>
+                <p>Actual synthetic scores compared with ML and heuristic predictions.</p>
+              </div>
+              <canvas id="scatterCanvas" width="1080" height="340"></canvas>
+            </section>
+          </div>
+        </article>
+
+        <article class="card insights-panel">
+          <div class="panel-header">
+            <h2>Optimization Insights</h2>
+            <p>Actionable recommendations and risk flags.</p>
+          </div>
+          <div class="insight-columns">
+            <div>
+              <h3>Suggestions</h3>
+              <ul id="suggestionsList"></ul>
+            </div>
+            <div>
+              <h3>Warnings</h3>
+              <ul id="warningsList"></ul>
+            </div>
+          </div>
+        </article>
+
+        <article class="card metrics-panel">
+          <div class="panel-header">
+            <h2>Research Snapshot</h2>
+            <p>Regression metrics versus heuristic baseline.</p>
+          </div>
+          <div id="metricsTable"></div>
+        </article>
+      </section>
+    </section>
+  </main>
+
+  <script src="app.js" type="module"></script>
+</body>
+</html>
