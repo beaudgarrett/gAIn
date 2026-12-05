@@ -113,7 +113,7 @@ export function create(ctx) {
       hintBtn.disabled = c.hints >= prob.hints.length;
       hintNote.textContent = c.hints ? `${c.hints} of ${prob.hints.length} hints used` : 'Hints stay hidden until you ask. Each one lowers the score for this problem.';
     };
-    hintBtn.onclick = () => { c.hints++; paintHints(); ctx.onChange(); };
+    hintBtn.onclick = () => { c.hints++; paintHints(); paintStats(); ctx.onChange(); };
     const parsed = h('span', { class: 'ch-parsed', 'aria-live': 'polite' });
     const label = proof ? null : a.kind === 'set' ? 'Your answer — values separated by commas' : a.kind === 'text' ? 'Your answer' : 'Your answer — exact form or decimal';
     const ans = proof ? null : h('input', { class: 'ch-answer', type: 'text', autocomplete: 'off', spellcheck: false, value: c.answer, 'aria-label': label, placeholder: a.kind === 'number' ? 'e.g.  pi/4   sqrt(2)   5/12   0.7854' : a.kind === 'set' ? 'e.g.  -1, 2, 3' : '' });
@@ -168,7 +168,7 @@ export function create(ctx) {
     const verdict = h('p', { class: 'verdict' }), scoreEl = h('div', { class: 'ch-score' }), flip = h('button', { class: 'link' });
     const paint = () => {
       if (p.hits) { p.credit = p.hits.filter(Boolean).length / p.hits.length; p.correct = p.credit >= 0.75; }
-      verdict.className = 'verdict ' + (p.correct ? 'ok' : 'bad');
+      verdict.className = 'verdict ' + (p.correct ? 'ok' : 'bad'); paintStats();
       verdict.textContent = p.correct ? (proof ? 'A complete argument' : 'Correct') : p.auto ? 'Time — not yet solved' : p.gaveUp ? 'Solution revealed' : proof ? 'The argument has gaps' : 'Not correct';
       put(scoreEl, h('b', null, CH.scoreOf({ correct: p.correct, credit: p.credit, hints: p.hints, proof })), h('span', null, `${fmtClock(p.secs)} · ${p.hints} hint${p.hints === 1 ? '' : 's'}`));
       flip.textContent = p.correct ? 'On reflection, my answer was wrong' : 'My answer is equivalent to this';
@@ -196,8 +196,10 @@ export function create(ctx) {
     paint(); page.scrollIntoView({ block: 'start' }); el.closest('.tr-stage')?.scrollTo({ top: 0 });
   }
   function paintStats() {
-    const n = st.attempts.length, ok = st.attempts.filter((x) => x.ok).length;
-    put(status, h('span', null, h('b', null, `${ok}/${n}`), ' solved'), h('span', null, h('b', null, st.attempts.reduce((s, x) => s + x.hints, 0) + (st.cur ? st.cur.hints : 0)), ' hints'), h('span', null, h('b', null, CH.overallLevel().toFixed(1)), ' level'));
+    // A problem under review is counted as it currently stands, before it is committed.
+    const n = st.attempts.length + (pending ? 1 : 0), ok = st.attempts.filter((x) => x.ok).length + (pending && pending.correct ? 1 : 0);
+    const hintsUsed = st.attempts.reduce((s, x) => s + x.hints, 0) + (st.cur ? st.cur.hints : 0);
+    put(status, h('span', null, h('b', null, `${ok}/${n}`), ' solved'), h('span', null, h('b', null, hintsUsed), hintsUsed === 1 ? ' hint' : ' hints'), h('span', null, h('b', null, CH.overallLevel().toFixed(1)), ' level'));
   }
   const engaged = () => st.cur && (st.cur.hints > 0 || st.cur.answer.trim() || st.cur.reasoning.trim() || (pad && pad.used()));
   load();

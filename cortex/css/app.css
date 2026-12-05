@@ -418,3 +418,8 @@ body.training .shell { display: none; }
   .ch-card { padding: 20px 16px; } .ch-card h3 { font-size: 23px; } .ch-statement { font-size: 17px; }
   .sum-rows li { grid-template-columns: 1fr auto 48px; } .sum-rows em { display: none; } .sum-lines div { grid-template-columns: 1fr; gap: 2px; } .sum-head b { font-size: 36px; }
 }
+
+/* Long display formulae scroll inside the card instead of widening the page. */
+.ch-layout > * { min-width: 0; }
+.ch-card .katex-display { overflow-x: auto; overflow-y: hidden; padding: 4px 0; max-width: 100%; }
+.ch-card li, .ch-card p, .ch-statement { overflow-wrap: anywhere; min-width: 0; }

@@ -47,7 +47,7 @@ export function DailySummary(day, { compact = false } = {}) {
   const table = h('ul', { class: 'sum-rows' }, s.rows.map((r) => h('li', { class: r.score == null ? 'skipped' : '' }, h('span', null, r.name), h('em', null, r.summary || 'Skipped'),
     h('small', { class: r.delta == null ? '' : r.delta >= 0.5 ? 'up' : r.delta <= -0.5 ? 'down' : '' }, r.delta == null ? '' : `${r.delta >= 0 ? '+' : '−'}${Math.abs(r.delta).toFixed(0)} vs usual`), h('b', null, r.score == null ? '—' : `${Math.round(r.score)}%`))));
   return h('div', { class: 'daily-summary' + (compact ? ' compact' : '') },
-    h('div', { class: 'sum-head' }, h('b', null, `${Math.round(s.overall)}%`), h('span', null, `mean score across ${s.rows.filter((r) => r.score != null).length} exercises · ${fmtDuration(s.secs)} of training`)),
+    h('div', { class: 'sum-head' }, h('b', null, `${Math.round(s.overall)}%`), h('span', null, `${((n) => (n === 1 ? 'score from 1 exercise' : `mean score across ${n} exercises`))(s.rows.filter((r) => r.score != null).length)} · ${fmtDuration(s.secs)} of training`)),
     compact ? null : table,
     h('dl', { class: 'sum-lines' }, summaryLines(s).map(([k, v]) => h('div', null, h('dt', null, k), h('dd', null, v)))),
     h('p', { class: 'caption' }, 'These figures describe your performance on these exercises. They are not a measure of intelligence, and day-to-day variation is normal.'));
