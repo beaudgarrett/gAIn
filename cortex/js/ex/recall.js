@@ -1,4 +1,4 @@
-import { h, clear, rng, today, answerMatches } from '../lib/util.js';
+import { h, put, clear, rng, today, answerMatches } from '../lib/util.js';
 import { S } from '../store.js';
 import { CARDS } from '../data/knowledge.js';
 import * as srs from '../lib/srs.js';
@@ -47,12 +47,12 @@ export function create(ctx) {
 
   function show() {
     cur = nextItem(); paintStats();
-    if (!cur) { finished = true; eyebrow.textContent = 'Active recall'; clear(body).append(h('div', { class: 'recall-card' }, h('h3', null, 'Nothing more is due today'), h('p', null, 'Every scheduled review is complete. Concepts return at widening intervals as you demonstrate retention.'))); ctx.onComplete(); return; }
+    if (!cur) { finished = true; eyebrow.textContent = 'Active recall'; put(body, h('div', { class: 'recall-card' }, h('h3', null, 'Nothing more is due today'), h('p', null, 'Every scheduled review is complete. Concepts return at widening intervals as you demonstrate retention.'))); ctx.onComplete(); return; }
     const c = cur.card;
     if (cur.kind === 'intro') {
       eyebrow.textContent = `New concept · ${c.d}`;
       const go = h('button', { class: 'btn', onclick: () => { S.recall.cards[c.id] = srs.newCardState(day); st.introduced.push(c.id); ctx.onChange(); show(); } }, 'I have read this');
-      clear(body).append(h('article', { class: 'recall-card' }, h('h3', null, c.t), h('p', { class: 'recall-body' }, c.b), h('p', { class: 'hint' }, 'Read it closely. You will be asked to recall it shortly, then again at increasing intervals.'), go));
+      put(body, h('article', { class: 'recall-card' }, h('h3', null, c.t), h('p', { class: 'recall-body' }, c.b), h('p', { class: 'hint' }, 'Read it closely. You will be asked to recall it shortly, then again at increasing intervals.'), go));
       go.focus({ preventScroll: true });
       return;
     }
@@ -60,7 +60,7 @@ export function create(ctx) {
     eyebrow.textContent = cur.kind === 'review' ? `Review · ${c.d} · last interval ${sched.interval || 0} day${sched.interval === 1 ? '' : 's'}` : cur.kind === 'check' ? `First recall · ${c.d}` : `Free review · ${c.d}`;
     const input = h('input', { class: 'recall-input', type: 'text', autocomplete: 'off', spellcheck: false, 'aria-label': 'Your answer', placeholder: 'Type your answer' });
     const form = h('form', { onsubmit: (e) => { e.preventDefault(); grade(input.value); } }, input, h('button', { class: 'btn', type: 'submit' }, 'Check'));
-    clear(body).append(h('article', { class: 'recall-card' }, h('h3', { class: 'recall-q' }, c.q), form, h('button', { class: 'link', onclick: () => grade('') }, 'I don’t remember')));
+    put(body, h('article', { class: 'recall-card' }, h('h3', { class: 'recall-q' }, c.q), form, h('button', { class: 'link', onclick: () => grade('') }, 'I don’t remember')));
     startedAt = performance.now(); input.focus({ preventScroll: true });
   }
   function grade(text) {
@@ -71,7 +71,7 @@ export function create(ctx) {
     flip.onclick = () => { ok = !ok; paintVerdict(); cont.focus(); };
     const cont = h('button', { class: 'btn', onclick: () => commit(ok, ms) }, 'Continue');
     paintVerdict();
-    clear(body).append(h('article', { class: 'recall-card' }, h('p', { class: 'recall-q small' }, c.q), verdict,
+    put(body, h('article', { class: 'recall-card' }, h('p', { class: 'recall-q small' }, c.q), verdict,
       text.trim() ? h('p', { class: 'yours' }, 'You wrote: ', h('span', null, text)) : null,
       h('p', { class: 'answer' }, 'Answer: ', h('b', null, c.a[0])), h('p', { class: 'recall-body' }, c.b), h('div', { class: 'row' }, cont, flip)));
     cont.focus({ preventScroll: true });
@@ -86,7 +86,7 @@ export function create(ctx) {
   }
   function paintStats() {
     const due = Object.values(S.recall.cards).filter((c) => srs.isDue(c, day) && c.introduced !== day).length - 0;
-    clear(status).append(h('span', null, h('b', null, `${st.correct}/${st.n}`), ' recalled'), h('span', null, h('b', null, Math.max(0, due)), ' due'), h('span', null, h('b', null, Object.keys(S.recall.cards).length), ' in library'));
+    put(status, h('span', null, h('b', null, `${st.correct}/${st.n}`), ' recalled'), h('span', null, h('b', null, Math.max(0, due)), ' due'), h('span', null, h('b', null, Object.keys(S.recall.cards).length), ' in library'));
   }
   show();
 

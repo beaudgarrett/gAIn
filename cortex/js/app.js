@@ -1,4 +1,4 @@
-import { h, clear, today } from './lib/util.js';
+import { h, put, clear, today } from './lib/util.js';
 import { icon } from './lib/charts.js';
 import { S, load, subscribe, save } from './store.js';
 import * as V from './views.js';
@@ -24,9 +24,9 @@ function render() {
   if (isTraining()) return;                     // the dashboard re-renders when training closes
   const [id, , View] = route(), keepScroll = lastRoute === id ? main.scrollTop || window.scrollY : 0;
   const active = document.activeElement, refocus = active && active.matches('input[type=search]');
-  clear(nav).append(...ROUTES.map(([k, label]) => h('a', { href: `#/${k}`, class: k === id ? 'on' : '', 'aria-current': k === id ? 'page' : null }, icon(k, 22), h('span', null, label))));
-  clear(mini).append(V.MiniMonth());
-  clear(main).append(View());
+  put(nav, ...ROUTES.map(([k, label]) => h('a', { href: `#/${k}`, class: k === id ? 'on' : '', 'aria-current': k === id ? 'page' : null }, icon(k, 22), h('span', null, label))));
+  put(mini, V.MiniMonth());
+  put(main, View());
   document.title = id === 'today' ? 'Cortex' : `${ROUTES.find((r) => r[0] === id)[1]} · Cortex`;
   if (lastRoute === id) window.scrollTo(0, keepScroll); else { window.scrollTo(0, 0); }
   if (refocus) main.querySelector('input[type=search]')?.focus();

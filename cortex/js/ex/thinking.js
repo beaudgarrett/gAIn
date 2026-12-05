@@ -1,4 +1,4 @@
-import { h, clear, rng, today } from '../lib/util.js';
+import { h, put, clear, rng, today } from '../lib/util.js';
 import { S } from '../store.js';
 import { PROBLEMS } from '../data/thinking.js';
 import * as RZ from '../lib/reasoning.js';
@@ -34,7 +34,7 @@ export function create(ctx) {
     const submitBtn = h('button', { class: 'btn', onclick: submit }, 'Submit reasoning');
     const upd = () => { const w = ta.value.trim().split(/\s+/).filter(Boolean).length; count.textContent = w < MIN_WORDS ? `${w} of at least ${MIN_WORDS} words` : `${w} words`; submitBtn.disabled = w < MIN_WORDS; st.draft.text = ta.value; if (ans) st.draft.answer = ans.value; ctx.onChange(); };
     ta.addEventListener('input', upd); ans && ans.addEventListener('input', upd);
-    clear(body).append(h('article', { class: 'think-card' }, h('h3', null, prob.title), h('p', { class: 'think-prompt' }, prob.prompt), ta,
+    put(body, h('article', { class: 'think-card' }, h('h3', null, prob.title), h('p', { class: 'think-prompt' }, prob.prompt), ta,
       h('div', { class: 'think-foot' }, ans ? h('label', { class: 'field' }, h('span', null, label), ans) : h('span'), h('div', { class: 'row' }, count, submitBtn))));
     upd(); startedAt = performance.now(); paintStats();
   }
@@ -50,7 +50,7 @@ export function create(ctx) {
     const scoreEl = h('div', { class: 'think-score' }), list = h('ul', { class: 'rubric' });
     const rescore = () => {
       const r = RZ.score(prob, text, hits, g.credit); st.scores[idx] = r.score;
-      clear(scoreEl).append(h('b', null, r.score), h('span', null, 'reasoning score'),
+      put(scoreEl, h('b', null, r.score), h('span', null, 'reasoning score'),
         h('small', null, `${hits.filter(Boolean).length} of ${hits.length} reasoning steps · ${r.st.words} words, ${r.st.sentences} sentence${r.st.sentences === 1 ? '' : 's'}${g.credit != null ? ` · conclusion ${Math.round(g.credit * 100)}%` : ''}`));
       paintStats(); ctx.onChange();
     };
@@ -59,7 +59,7 @@ export function create(ctx) {
       list.append(h('li', null, h('label', null, cb, h('span', null, pt.label))));
     });
     const next = h('button', { class: 'btn', onclick: () => { st.draft = null; load(); } }, 'Next problem');
-    clear(body).append(h('article', { class: 'think-card review' }, h('h3', null, prob.title), scoreEl,
+    put(body, h('article', { class: 'think-card review' }, h('h3', null, prob.title), scoreEl,
       h('div', { class: 'think-cols' },
         h('div', null, h('h4', null, 'Reasoning steps detected'), list, h('p', { class: 'hint' }, 'Detection is automatic and imperfect. Tick or untick each step honestly — the score follows your correction.')),
         h('div', null, h('h4', null, prob.answer ? 'Conclusion' : 'Position'),
@@ -71,7 +71,7 @@ export function create(ctx) {
   }
   function paintStats() {
     const m = st.scores.length ? Math.round(st.scores.reduce((a, b) => a + b, 0) / st.scores.length) : null;
-    clear(status).append(h('span', null, h('b', null, st.scores.length), st.scores.length === 1 ? ' problem' : ' problems'), h('span', null, h('b', null, m == null ? '—' : m), ' avg score'));
+    put(status, h('span', null, h('b', null, st.scores.length), st.scores.length === 1 ? ' problem' : ' problems'), h('span', null, h('b', null, m == null ? '—' : m), ' avg score'));
   }
   load();
 

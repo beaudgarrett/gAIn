@@ -1,10 +1,22 @@
-import { h, clear, rng } from '../lib/util.js';
+import { h, s, put, clear, rng } from '../lib/util.js';
 import { S } from '../store.js';
 import { PUZZLES } from '../data/puzzles.js';
 import * as C from '../lib/chess.js';
 import { chessOutcome } from '../lib/difficulty.js';
 
-const GLYPH = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
+const pieceEl = (p) => s('svg', { class: 'piece', viewBox: '0 0 40 40', 'aria-hidden': 'true' }, s('use', { href: `#${p === p.toUpperCase() ? 'w' : 'b'}${p.toLowerCase()}` }));
+// The piece artwork is inlined once so that <use> references resolve in every browser, online or off.
+let spriteReady = null;
+function loadSprite() {
+  spriteReady ||= fetch('img/pieces.svg').then((r) => r.text()).then((txt) => {
+    const holder = document.createElement('div');
+    holder.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+    holder.setAttribute('aria-hidden', 'true');
+    holder.innerHTML = txt.slice(txt.indexOf('<svg'));
+    document.body.append(holder);
+  }).catch(() => { spriteReady = null; });
+  return spriteReady;
+}
 const NAMES = { k: 'king', q: 'queen', r: 'rook', b: 'bishop', n: 'knight', p: 'pawn' };
 const THEME = { fork: 'Fork', pin: 'Pin', skewer: 'Skewer', sacrifice: 'Sacrifice', discoveredAttack: 'Discovered attack', doubleCheck: 'Double check', deflection: 'Deflection', attraction: 'Attraction',
   hangingPiece: 'Hanging piece', trappedPiece: 'Trapped piece', backRankMate: 'Back-rank mate', smotheredMate: 'Smothered mate', mateIn1: 'Mate in one', mateIn2: 'Mate in two', mateIn3: 'Mate in three',
@@ -46,7 +58,7 @@ export function create(ctx) {
     paint();
     later(() => { play(pz.moves[0]); step = 1; busy = false; startedAt = performance.now(); say(`${flip ? 'Black' : 'White'} to move`, 'Find the best move.'); paint(); }, 650);
   }
-  function say(title, sub, cls = '') { prompt.className = 'chess-prompt ' + cls; clear(prompt).append(h('h3', null, title), h('p', null, sub)); }
+  function say(title, sub, cls = '') { prompt.className = 'chess-prompt ' + cls; put(prompt, h('h3', null, title), h('p', null, sub)); }
   function play(u) { const m = C.findUci(pos, u); const s = C.san(pos, m); last = [m.from, m.to]; pos = C.make(pos, m); return s; }
 
   function tryMove(from, to, promoPiece) {
@@ -100,7 +112,7 @@ export function create(ctx) {
   }
   function askPromo(from, to) {
     clear(promo); promo.hidden = false;
-    for (const p of 'qrbn') promo.append(h('button', { class: 'btn quiet', 'aria-label': `Promote to ${NAMES[p]}`, onclick: () => { promo.hidden = true; tryMove(from, to, p); } }, h('span', { class: 'piece ' + (pos.turn === 'w' ? 'w' : 'b') }, GLYPH[p])));
+    for (const p of 'qrbn') promo.append(h('button', { class: 'btn quiet', 'aria-label': `Promote to ${NAMES[p]}`, onclick: () => { promo.hidden = true; tryMove(from, to, p); } }, pieceEl(pos.turn === 'w' ? p.toUpperCase() : p)));
   }
   function paint() {
     clear(board);
@@ -111,11 +123,11 @@ export function create(ctx) {
       const cell = h('button', {
         class: 'sq ' + ((r + c) % 2 ? 'dark' : 'light') + (i === sel ? ' sel' : '') + (last && last.includes(i) ? ' last' : '') + (targets.includes(i) ? (p ? ' cap' : ' tgt') : '') + (i === chk ? ' check' : '') + (i === hintSq ? ' hinted' : ''),
         'data-sq': i, 'aria-label': `${C.sqName(i)}${p ? ` ${C.colorOf(p) === 'w' ? 'white' : 'black'} ${NAMES[p.toLowerCase()]}` : ''}`,
-      }, p ? h('span', { class: 'piece ' + C.colorOf(p) }, GLYPH[p.toLowerCase()]) : null,
+      }, p ? pieceEl(p) : null,
       (flip ? c === 7 : c === 0) ? h('i', { class: 'rank' }, 8 - r) : null, (flip ? r === 0 : r === 7) ? h('i', { class: 'file' }, C.FILES[c]) : null);
       board.append(cell);
     }
-    clear(status).append(h('span', null, h('b', null, `${st.solved}/${st.n}`), ' solved'), h('span', null, h('b', null, S.levels.chess.rating), ' rating'),
+    put(status, h('span', null, h('b', null, `${st.solved}/${st.n}`), ' solved'), h('span', null, h('b', null, S.levels.chess.rating), ' rating'),
       st.delta ? h('span', { class: st.delta > 0 ? 'up' : 'down' }, h('b', null, (st.delta > 0 ? '+' : '') + st.delta), ' today') : null);
   }
   const sqOf = (e) => { const t = document.elementFromPoint(e.clientX, e.clientY); const b = t && t.closest('.sq'); return b && board.contains(b) ? +b.dataset.sq : null; };
@@ -135,7 +147,7 @@ export function create(ctx) {
     if (sel != null && sel !== i && tryMove(sel, i)) return;
     sel = p && C.colorOf(p) === pos.turn ? i : null; paint(); board.querySelector(`[data-sq="${i}"]`)?.focus();
   });
-  load();
+  loadSprite(); load();
 
   return {
     el,

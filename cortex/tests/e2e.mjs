@@ -13,7 +13,7 @@ const browser = await chromium.launch();
 const errors = [];
 let passed = 0;
 const step = async (name, fn) => { try { await fn(); passed++; console.log(`  ok  ${name}`); } catch (e) { console.log(`FAIL  ${name}\n      ${e.message.split('\n').join('\n      ')}`); process.exitCode = 1; } };
-const newPage = async (ctx) => { const p = await ctx.newPage(); p.on('pageerror', (e) => errors.push(e.message)); p.on('console', (m) => m.type() === 'error' && errors.push(m.text())); return p; };
+const newPage = async (ctx) => { const p = await ctx.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', (e) => errors.push(e.message)); p.on('console', (m) => m.type() === 'error' && errors.push(m.text())); return p; };
 const dbg = (p) => p.evaluate(() => { const d = window.__cortexInst._debug(); return JSON.parse(JSON.stringify(d)); });
 const data = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('cortex.v1')));
 const sqSel = (name) => `[data-sq="${(8 - +name[1]) * 8 + 'abcdefgh'.indexOf(name[0])}"]`;

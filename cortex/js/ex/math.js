@@ -1,4 +1,4 @@
-import { h, clear, rng } from '../lib/util.js';
+import { h, put, clear, rng } from '../lib/util.js';
 import { S } from '../store.js';
 import * as M from '../lib/mathgen.js';
 
@@ -39,14 +39,14 @@ export function create(ctx) {
     const out = ctx.adaptive ? M.applyOutcome(m, prob.cat, res.ok, ms / 1000) : {};
     if (!res.ok) st.retry.push({ cat: prob.cat, level: prob.level, at: st.n + 3 });
     fb.className = 'math-feedback ' + (res.ok ? 'ok' : 'bad');
-    clear(fb).append(res.ok ? h('span', null, prob.est ? `Close enough — exact value ${prob.show.replace('≈ ', '')}` : 'Correct') : h('span', null, 'Answer: ', h('b', null, prob.show + (prob.unit || ''))),
+    put(fb, res.ok ? h('span', null, prob.est ? `Close enough — exact value ${prob.show.replace('≈ ', '')}` : 'Correct') : h('span', null, 'Answer: ', h('b', null, prob.show + (prob.unit || ''))),
       out.unlocked ? h('em', null, ` · New topic unlocked: ${M.CAT_NAMES[out.unlocked]}`) : out.change ? h('em', null, out.change > 0 ? ` · ${M.CAT_NAMES[prob.cat]} moves up to level ${m.cats[prob.cat].level}` : ` · ${M.CAT_NAMES[prob.cat]} eases to level ${m.cats[prob.cat].level}`) : null);
     paint(); ctx.onChange();
     timer = setTimeout(next, res.ok ? 650 : 2200);
     el.focus();
   }
   function paint() {
-    clear(status).append(h('span', null, h('b', null, `${st.correct}/${st.n}`), ' correct'), h('span', null, h('b', null, st.run), ' in a row'),
+    put(status, h('span', null, h('b', null, `${st.correct}/${st.n}`), ' correct'), h('span', null, h('b', null, st.run), ' in a row'),
       h('span', null, h('b', null, st.n ? (st.ms / st.n / 1000).toFixed(1) + 's' : '—'), ' avg'));
   }
   el.tabIndex = -1;

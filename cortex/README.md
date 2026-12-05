@@ -52,6 +52,8 @@ npm run test:e2e     # plays a full session in Chromium (needs Playwright instal
 - Crossword clues, knowledge cards and reasoning problems were written for this app
   (`js/data/`). They were checked structurally and by spot review, not against a reference work;
   corrections are a one-line edit.
+- Chess piece artwork: the Wikimedia Commons standard set by Cburnett and Rfc1394 (CC BY-SA 3.0), via the
+  cm-chessboard sprite (`img/pieces.svg`, licence text inside the file).
 - Fonts: Source Serif 4 and Inter (SIL Open Font License), bundled for offline use.
 
 ## Known limits

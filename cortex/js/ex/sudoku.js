@@ -1,4 +1,4 @@
-import { h, clear } from '../lib/util.js';
+import { h, put, clear } from '../lib/util.js';
 import { generate, PEERS, LEVEL_NAMES } from '../lib/sudoku.js';
 
 export function create(ctx) {
@@ -62,7 +62,7 @@ export function create(ctx) {
       padBtns[d - 1].disabled = left === 0; padBtns[d - 1].lastChild.textContent = left || '';
     }
     pencilBtn.setAttribute('aria-pressed', st.pencil); pencilBtn.classList.toggle('on', st.pencil);
-    clear(status).append(h('span', null, h('b', null, `${correctCount()}/${empties}`), ' cells'), h('span', null, h('b', null, st.mistakes), st.mistakes === 1 ? ' mistake' : ' mistakes'));
+    put(status, h('span', null, h('b', null, `${correctCount()}/${empties}`), ' cells'), h('span', null, h('b', null, st.mistakes), st.mistakes === 1 ? ' mistake' : ' mistakes'));
   }
   grid.addEventListener('keydown', (e) => {
     const k = e.key;

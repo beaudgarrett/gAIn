@@ -1,4 +1,4 @@
-import { h, clear, today } from '../lib/util.js';
+import { h, put, clear, today } from '../lib/util.js';
 import { generate } from '../lib/crossword.js';
 import { WORDS } from '../data/words.js';
 import { S } from '../store.js';
@@ -95,10 +95,10 @@ export function create(ctx) {
       c.lastChild.textContent = st.fill[k] || '';
     }
     const w = words[st.cur];
-    clear(clueBar).append(h('b', null, `${w.num} ${w.dir === 'a' ? 'Across' : 'Down'}`), h('span', null, w.clue));
+    put(clueBar, h('b', null, `${w.num} ${w.dir === 'a' ? 'Across' : 'Down'}`), h('span', null, w.clue));
     clueEls.forEach((li, i) => { li.classList.toggle('active', i === st.cur); li.classList.toggle('done', wordOk(words[i])); });
     const filled = Object.keys(cellEls).filter((k) => st.fill[k]).length;
-    clear(status).append(h('span', null, h('b', null, `${words.filter(wordOk).length}/${words.length}`), ' words'), h('span', null, h('b', null, `${filled}/${total}`), ' letters'));
+    put(status, h('span', null, h('b', null, `${words.filter(wordOk).length}/${words.length}`), ' words'), h('span', null, h('b', null, `${filled}/${total}`), ' letters'));
   }
   input.addEventListener('beforeinput', (e) => {
     e.preventDefault();

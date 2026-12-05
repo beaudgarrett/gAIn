@@ -1,6 +1,6 @@
 // Training mode: a distraction-free runner that times each exercise, moves through the daily
 // sequence automatically, and persists everything so an interrupted session resumes where it stopped.
-import { h, clear, today, fmtClock } from './lib/util.js';
+import { h, put, clear, today, fmtClock } from './lib/util.js';
 import { icon } from './lib/charts.js';
 import { S, EXERCISES, META, changed, save, saveNow } from './store.js';
 import { adapt, applyLayoff, currentLevel, levelLabel, MAX } from './lib/difficulty.js';
@@ -103,7 +103,7 @@ function open(run) {
       elapsed: () => st.elapsed, onChange: () => { st.saved = inst ? inst.snapshot() : st.saved; save(); },
       onComplete: () => setTimeout(() => inst && !between && finalize('complete'), 700),
     });
-    clear(stage).append(inst.el); window.__cortexInst = inst; tick(0); inst.focus(); save();
+    put(stage, inst.el); window.__cortexInst = inst; tick(0); inst.focus(); save();
   }
   function record(reason) {
     const st = step(), res = inst.result(st.elapsed);
@@ -118,14 +118,14 @@ function open(run) {
     inst.destroy(); inst = null;
     return { result, note };
   }
-  function interstitial(node) { between = true; [pauseBtn, extendBtn, skipBtn].forEach((b) => (b.disabled = true)); clear(stage).append(node); node.querySelector('.btn')?.focus(); }
+  function interstitial(node) { between = true; [pauseBtn, extendBtn, skipBtn].forEach((b) => (b.disabled = true)); put(stage, node); node.querySelector('.btn')?.focus(); }
   function timeUp() {
     // Time is up: hold the work on screen-state, offer an extension, otherwise move on automatically.
     between = true; const st = step(), m = META[st.ex];
     let left = AUTO_ADVANCE;
     const count = h('span', null, left), go = h('button', { class: 'btn', onclick: () => { clearInterval(auto); finalize('time'); } }, 'Continue');
     const more = h('button', { class: 'btn quiet', onclick: () => { clearInterval(auto); st.allotted = st.elapsed + 120; clear(veil); veil.hidden = true; between = false; lastT = performance.now(); inst.focus(); } }, 'Extend by 2 minutes');
-    clear(veil).append(h('div', { class: 'tr-card' }, h('p', { class: 'eyebrow' }, m.name), h('h2', null, 'Time'), h('p', null, 'Moving on in ', count, ' s. Unfinished work is kept.'), h('div', { class: 'row' }, go, more)));
+    put(veil, h('div', { class: 'tr-card' }, h('p', { class: 'eyebrow' }, m.name), h('h2', null, 'Time'), h('p', null, 'Moving on in ', count, ' s. Unfinished work is kept.'), h('div', { class: 'row' }, go, more)));
     veil.hidden = false; go.focus();
     auto = setInterval(() => { if (document.hidden) return; count.textContent = --left; if (left <= 0) { clearInterval(auto); finalize('time'); } }, 1000);
   }
