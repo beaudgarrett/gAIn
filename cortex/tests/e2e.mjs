@@ -26,10 +26,10 @@ try {
   await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('cortex.v1') || 'null'); });
   await p.waitForSelector('.stack-row');
 
-  await step('dashboard shows greeting, six exercises and empty metrics', async () => {
-    assert.equal(await p.locator('.stack-row').count(), 6);
+  await step('dashboard shows greeting, seven exercises and empty metrics', async () => {
+    assert.equal(await p.locator('.stack-row').count(), 7);
     assert.match(await p.locator('.hero h1').innerText(), /^Good (morning|afternoon|evening)\.$/);
-    assert.match(await p.locator('.cta').innerText(), /Begin Daily Session/);
+    assert.match(await p.locator('.cta').innerText(), /Begin Daily Session · 45 min/);
     assert.equal((await p.locator('.trio b').first().innerText()).trim(), '0');
   });
 
@@ -37,11 +37,11 @@ try {
     await p.evaluate(() => { location.hash = '#/settings'; });
     await p.waitForSelector('.stepper');
     await p.locator('.stepper').nth(5).locator('button').first().click();   // critical thinking 4 → 3
-    assert.match(await p.locator('.panel-head .meta').first().innerText(), /29 min/);
+    assert.match(await p.locator('.panel-head .meta').first().innerText(), /44 min/);
     await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('cortex.v1')); });
     await p.evaluate(() => { location.hash = '#/today'; });
     await p.waitForSelector('.cta');
-    assert.match(await p.locator('.cta').innerText(), /29 min/);
+    assert.match(await p.locator('.cta').innerText(), /44 min/);
   });
 
   // make the final exercise very short to test automatic time-out without waiting minutes
@@ -195,22 +195,64 @@ try {
     // the 14-second allotment now expires → automatic transition to the summary
     await p.waitForSelector('.tr-veil .tr-card', { timeout: 20000 });
     assert.equal(await p.locator('.tr-veil h2').innerText(), 'Time');
-    await p.waitForSelector('.tr-summary', { timeout: 15000 });
-    assert.equal(await p.locator('.tr-summary li').count(), 6);
+    await p.waitForSelector('.tr-next', { timeout: 15000 });
+    assert.match(await p.locator('.tr-next').innerText(), /Mathematical Challenge/);
+  });
+
+  await step('mathematical challenge: LaTeX, hints on request, scratchpad, graded answer, worked solution', async () => {
+    await p.locator('.tr-card .btn').first().click();
+    await p.waitForSelector('.ch-card');
+    assert.match(await p.locator('.tr-clock').innerText(), /^(15:00|14:5\d)$/);
+    const { prob } = await dbg(p);
+    await p.waitForSelector('.ch-statement');
+    if (/\$/.test(prob.statement)) await p.waitForSelector('.ch-statement .katex');
+    assert.equal(await p.locator('.ch-hints li').count(), 0, 'no hint is shown until requested');
+    assert.ok(!(await p.locator('.ex-head .eyebrow').innerText()).toLowerCase().includes(prob.concept.toLowerCase()), 'technique is not revealed upfront');
+    await p.getByRole('button', { name: 'Request a hint' }).click();
+    assert.equal(await p.locator('.ch-hints li').count(), 1);
+    // handwriting on the scratchpad
+    const box = await p.locator('.pad-canvas').boundingBox();
+    await p.mouse.move(box.x + 60, box.y + 60); await p.mouse.down(); await p.mouse.move(box.x + 180, box.y + 120, { steps: 8 }); await p.mouse.move(box.x + 260, box.y + 70, { steps: 8 }); await p.mouse.up();
+    const inked = await p.evaluate(() => { const c = document.querySelector('.pad-canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i]) return true; return false; });
+    assert.ok(inked, 'strokes are drawn on the canvas');
+    await p.getByRole('button', { name: 'Typed' }).click();
+    await p.fill('.pad-notes', 'Let $I = \\int_0^1 x\\,dx = \\frac12$');
+    await p.waitForSelector('.pad-preview .katex');
+    await p.getByRole('button', { name: 'Handwritten' }).click();
+    const a = prob.answer;
+    if (a.kind === 'proof') await p.fill('.ch-reasoning', a.rubric.map((r) => `Here I ${r.keys.find((k) => k.length >= 3)} and justify the step carefully in full.`).join(' ') + ' Therefore the claim follows and the proof is complete as required by the statement above.');
+    else {
+      await p.fill('.ch-answer', 'definitely ( not');
+      if (a.kind !== 'text') assert.match(await p.locator('.ch-parsed').innerText(), /not yet a readable/);
+      await p.fill('.ch-answer', a.kind === 'number' ? String(a.value) : a.kind === 'set' ? a.values.join(', ') : a.accept[0]);
+      await p.fill('.ch-reasoning', 'Worked on the scratchpad.');
+    }
+    await p.getByRole('button', { name: /Submit (answer|proof)/ }).click();
+    await p.waitForSelector('.ch-card.review');
+    assert.match(await p.locator('.ch-card.review .verdict').innerText(), /Correct|A complete argument/);
+    assert.equal(await p.locator('.ch-score b').innerText(), a.kind === 'proof' ? '90' : '85');   // one hint used
+    assert.equal(await p.locator('.ch-solution li').count(), prob.solution.length);
+    assert.ok((await p.locator('.ex-head .eyebrow').innerText()).toLowerCase().includes(prob.concept.toLowerCase()), 'concept is named after submission');
+    await p.getByRole('button', { name: 'Finish the session' }).click();
+    await p.waitForSelector('.daily-summary');
+    assert.equal(await p.locator('.sum-rows li').count(), 7);
+    assert.match(await p.locator('.daily-summary').innerText(), /LONG-TERM/i);
+    assert.doesNotMatch(await p.locator('.daily-summary .sum-lines').innerText(), /IQ/);
     await p.getByRole('button', { name: 'Return to dashboard' }).click();
   });
 
   await step('results persist: dashboard, streak, radar and reload', async () => {
     await p.waitForSelector('.cta.done');
-    assert.equal(await p.locator('.box.on').count(), 6);
+    assert.equal(await p.locator('.box.on').count(), 7);
+    assert.match(await p.locator('.today .daily-summary').innerText(), /mean score across 7 exercises/);
     assert.equal((await p.locator('.trio b').first().innerText()).trim(), '1');
     const d = await data(p);
-    assert.equal(d.results.length, 6); assert.ok(d.sessions[Object.keys(d.sessions)[0]].finishedAt);
-    assert.deepEqual(d.results.map((r) => r.ex), ['sudoku', 'crossword', 'math', 'chess', 'recall', 'thinking']);
+    assert.equal(d.results.length, 7); assert.equal(d.challenge.history.length, 1); assert.ok(d.sessions[Object.keys(d.sessions)[0]].finishedAt);
+    assert.deepEqual(d.results.map((r) => r.ex), ['sudoku', 'crossword', 'math', 'chess', 'recall', 'thinking', 'challenge']);
     for (const r of d.results) assert.ok(r.score >= 0 && r.score <= 100 && r.secs >= 0, JSON.stringify(r));
     await p.reload(); await p.waitForSelector('.cta.done');
-    assert.equal(await p.locator('.box.on').count(), 6);
-    assert.equal(await p.locator('.radar .dot').count(), 6);
+    assert.equal(await p.locator('.box.on').count(), 7);
+    assert.equal(await p.locator('.radar .dot').count(), 7);
   });
 
   await step('every screen renders with real data', async () => {
@@ -219,9 +261,10 @@ try {
     }
     await p.evaluate(() => { location.hash = '#/analytics'; }); await p.waitForSelector('.ex-table');
     assert.match(await p.locator('.analytics').innerText(), /Day 1 of 7/);
+    assert.match(await p.locator('.analytics').innerText(), /Mathematical proficiency/);
     for (const t of ['Weekly', 'Monthly', 'Yearly']) { await p.getByRole('tab', { name: t }).click(); await p.waitForSelector('.analytics .chart'); }
     await p.evaluate(() => { location.hash = '#/history'; }); await p.locator('.hist-row').first().click();
-    assert.equal(await p.locator('.history table tbody tr').count(), 6);
+    assert.equal(await p.locator('.history table tbody tr').count(), 7);
     await p.evaluate(() => { location.hash = '#/knowledge'; }); await p.waitForSelector('.cards li');
     assert.equal(await p.locator('.cards li').count(), 2);
   });
@@ -280,12 +323,33 @@ try {
     await p.getByRole('button', { name: 'Exit' }).click();
   });
 
+  await step('mathematical challenge: when time runs out the solution is shown before moving on', async () => {
+    await p.evaluate(async () => { const m = await import('./js/store.js'), u = await import('./js/lib/util.js'); m.S.sessions[u.today()].steps[6].allotted = 4; m.saveNow(); });
+    await p.reload(); await p.waitForSelector('.stack-row');
+    await p.locator('.stack-row').nth(6).click();
+    await p.waitForSelector('.ch-card');
+    const first = (await dbg(p)).prob.id;
+    await p.fill('.ch-reasoning', 'Some partial thinking.');
+    await p.waitForSelector('.ch-card.review', { timeout: 12000 });
+    assert.equal(await p.locator('.tr-clock').innerText(), 'Time');
+    assert.match(await p.locator('.ch-card.review .verdict').innerText(), /Time — not yet solved/);
+    assert.ok(await p.locator('.ch-solution li').count() >= 3);
+    await p.locator('.tr-actions').getByRole('button', { name: 'Continue' }).click();
+    await p.waitForSelector('.tr-card h2');
+    const st = await p.evaluate(async () => (await import('./js/store.js')).S.challenge);
+    assert.equal(st.history.length, 2); assert.equal(st.history[1].ok, 0); assert.equal(st.history[1].id, first);
+    assert.ok(st.struggles.some((s) => s.id === first), 'the missed problem is queued for revisiting');
+    assert.notEqual(st.history[0].d, st.history[1].d, 'disciplines rotate from day to day');
+    await p.getByRole('button', { name: 'Exit' }).click().catch(() => {});
+    await p.evaluate(() => document.querySelector('.trainer') && document.querySelector('.tr-actions button:last-child').click());
+  });
+
   await step('works offline after first load (service worker)', async () => {
     await p.evaluate(() => navigator.serviceWorker.ready);
     await p.waitForTimeout(1500);
     await ctx.setOffline(true);
     await p.reload(); await p.waitForSelector('.stack-row');
-    assert.equal(await p.locator('.stack-row').count(), 6);
+    assert.equal(await p.locator('.stack-row').count(), 7);
     await ctx.setOffline(false);
   });
 

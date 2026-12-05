@@ -1,6 +1,6 @@
 # Cortex
 
-A personal cognitive training app: a structured 30-minute morning routine of six exercises, each
+A personal cognitive training app: a structured 45-minute morning routine of seven exercises, each
 playable in the app, with adaptive difficulty and analytics computed only from your own results.
 
 | Exercise | Default | What it is |
@@ -11,6 +11,7 @@ playable in the app, with adaptive difficulty and analytics computed only from y
 | Chess Puzzles | 5 min | 1,345 tactical positions with a built-in rules engine and a puzzle rating |
 | Active Recall | 4 min | 192 concepts across six fields on a spaced-repetition schedule, plus your own |
 | Critical Thinking | 4 min | Fermi problems, deduction, probability, thought experiments and flawed arguments; written reasoning scored against a rubric |
+| Mathematical Challenge | 15 min | One demanding problem a day across seven disciplines, typeset in LaTeX, with a notebook scratchpad, hints on request and a full worked solution |
 
 ## Run it
 
@@ -41,6 +42,13 @@ npm run test:e2e     # plays a full session in Chromium (needs Playwright instal
   its own. Levels rise only after repeated proficient results, fall after sustained difficulty,
   and ease after a long break. Maths adapts per topic on accuracy and response time and re-asks
   missed problem types; chess uses an Elo rating; recall uses SM-2-style intervals.
+- **Mathematical Challenge** (`js/lib/challenge.js`, `js/ex/challenge.js`) — 126 problems rotating through
+  calculus, linear algebra, probability and statistics, discrete mathematics, logic and proof, algebra and
+  number theory, and unconventional reasoning. Each discipline starts at undergraduate level and adapts
+  separately; missed or heavily hinted concepts are queued and revisited. Answers are typed in exact form
+  (`pi/4`, `sqrt(2)`, `5/12`) and checked numerically by a small parser; proofs are assessed against the
+  steps of a model argument, which you can correct. The session ends with a daily summary of strengths,
+  weaknesses and long-term progress.
 - **Analytics** (`js/lib/stats.js`) — all figures derive from recorded results. A personal
   baseline is the mean of the first seven training days. No IQ or neurological claims.
 - **Storage** — one JSON document in `localStorage`. Settings → Your data exports JSON or CSV.
@@ -54,6 +62,9 @@ npm run test:e2e     # plays a full session in Chromium (needs Playwright instal
   corrections are a one-line edit.
 - Chess piece artwork: the Wikimedia Commons standard set by Cburnett and Rfc1394 (CC BY-SA 3.0), via the
   cm-chessboard sprite (`img/pieces.svg`, licence text inside the file).
+- Challenge problems were written for this app; numeric answers were verified computationally by their
+  authors, and every LaTeX fragment is checked by the unit tests. Mathematics is typeset with a bundled
+  copy of [KaTeX](https://katex.org) (MIT, `vendor/katex/`).
 - Fonts: Source Serif 4 and Inter (SIL Open Font License), bundled for offline use.
 
 ## Known limits
@@ -62,4 +73,6 @@ npm run test:e2e     # plays a full session in Chromium (needs Playwright instal
   no server to push them. Settings offers a daily calendar event as a dependable alternative.
 - Written reasoning is scored by rubric coverage and structure, with your own correction of the
   detected steps. It does not understand the argument the way a human marker would.
+- The challenge bank is finite (126 problems, about four months of daily use). After that, problems return
+  least-recently-seen first.
 - Data lives in one browser. Use the JSON export to move between devices.

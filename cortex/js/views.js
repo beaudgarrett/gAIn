@@ -8,6 +8,7 @@ import { allCards, cardById, DOMAINS } from './ex/recall.js';
 import { LEVEL_NAMES } from './lib/sudoku.js';
 import { CAT_NAMES, ensureState, unlockedCats } from './lib/mathgen.js';
 import { TYPE_NAMES } from './ex/thinking.js';
+import { DailySummary } from './summary.js';
 
 const ui = { perfRange: 7, period: 'day', weekOffset: 0, kTab: 'library', kDomain: 'all', kQuery: '', histOpen: null };
 const panel = (title, right, ...body) => h('section', { class: 'panel' }, title ? h('header', { class: 'panel-head' }, h('h2', null, title), right || null) : null, ...body);
@@ -45,6 +46,7 @@ export function Today() {
   const stack = h('section', { class: 'panel stack-panel' }, h('header', { class: 'panel-head' }, h('h2', { class: 'serif-lg' }, 'Today’s Cognitive Stack'), h('span', { class: 'meta' }, `${Math.round(total / 60)} min total`)),
     h('div', { class: 'progress', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': prog.total, 'aria-valuenow': prog.done, 'aria-label': 'Session progress' }, h('i', { style: { width: `${(prog.done / prog.total) * 100}%` } })),
     h('p', { class: 'progress-label' }, `${prog.done} of ${prog.total} complete`), list);
+  const recap = prog.finished ? panel('Today’s summary', null, DailySummary(today(), { compact: true })) : null;
 
   const cons = stats.consistency(28, days);
   const trio = h('section', { class: 'panel trio' },
@@ -56,7 +58,7 @@ export function Today() {
   const perf = panel('Your Performance', sel, lineChart(series, { every: ui.perfRange === 7 ? 1 : 5, empty: 'Complete an exercise to begin your record' }));
   const dom = stats.domainScores();
   const domains = panel('Cognitive Domains', null, radar(dom), dom.some((d) => d.value != null) ? null : empty('Each axis fills in from your own results.'));
-  return h('div', { class: 'view today' }, hero, h('div', { class: 'today-grid' }, stack, h('div', { class: 'side-col' }, trio, perf, domains)));
+  return h('div', { class: 'view today' }, hero, h('div', { class: 'today-grid' }, h('div', { class: 'main-col' }, stack, recap), h('div', { class: 'side-col' }, trio, perf, domains)));
 }
 
 // ───────────────────────── Practice ─────────────────────────
@@ -105,6 +107,13 @@ export function Analytics() {
   const sw = panel('Strongest & weakest', null, dom.length < 2 ? empty('Train at least two exercises to compare domains.') : h('ul', { class: 'bars' }, dom.map((d, i) => h('li', { class: i === 0 ? 'top' : i === dom.length - 1 ? 'low' : '' }, h('span', null, d.label), h('div', { class: 'bar' }, h('i', { style: { width: `${d.value}%` } })), h('b', null, pct(d.value))))),
     dom.length >= 2 ? h('p', { class: 'caption' }, `Strongest: ${dom[0].label}. Most room to grow: ${dom[dom.length - 1].label}. Mean of the last ten results in each.`) : null);
 
+  const mp = stats.mathProficiency(), rev = stats.challengeRevisits();
+  const maths = panel('Mathematical proficiency', h('span', { class: 'meta' }, `${mp.reduce((n, x) => n + x.n, 0)} challenge${mp.reduce((n, x) => n + x.n, 0) === 1 ? '' : 's'} attempted`),
+    h('div', { class: 'scroll-x' }, h('table', { class: 'table' }, h('thead', null, h('tr', null, h('th', null, 'Discipline'), h('th', { class: 'num' }, 'Attempts'), h('th', { class: 'num' }, 'Solved'), h('th', { class: 'num' }, 'Hints / problem'), h('th', { class: 'num' }, 'Avg time'), h('th', null, 'Recent scores'), h('th', { class: 'num' }, 'Level'))),
+      h('tbody', null, mp.map((x) => h('tr', null, h('td', null, x.name), h('td', { class: 'num' }, x.n), h('td', { class: 'num' }, x.accuracy == null ? '—' : pct(x.accuracy * 100)), h('td', { class: 'num' }, x.hints == null ? '—' : x.hints.toFixed(1)),
+        h('td', { class: 'num' }, x.secs == null ? '—' : `${Math.floor(x.secs / 60)}:${String(Math.round(x.secs % 60)).padStart(2, '0')}`), h('td', null, sparkline(x.recent, { range: [0, 100] })), h('td', { class: 'num' }, `${x.level} / 4`)))))),
+    h('p', { class: 'caption' }, `Each discipline starts at undergraduate level and adapts separately: two consecutive solves with at most one hint raise it, two consecutive misses ease it. ${rev ? `${rev} concept${rev === 1 ? ' is' : 's are'} queued to be revisited.` : 'No concepts are currently queued for revisiting.'}`));
+
   const mem = stats.memoryStats(), fmtR = (r) => (r.rate == null ? '—' : `${Math.round(r.rate * 100)}%`);
   const memory = panel('Memory retention', h('span', { class: 'meta' }, `${mem.learned} concept${mem.learned === 1 ? '' : 's'} learned`), h('dl', { class: 'facts' },
     h('div', null, h('dt', null, 'Overall retention'), h('dd', null, fmtR(mem.overall)), h('small', null, `${mem.overall.n} scheduled reviews`)),
@@ -139,7 +148,7 @@ export function Analytics() {
   h('div', { class: 'row end' }, h('button', { class: 'btn quiet', onclick: () => download(`cortex-week-${w.start}.txt`, weekText(w), 'text/plain') }, 'Download report'))] : empty('No training recorded in this week.'));
 
   return h('div', { class: 'view analytics' }, h('header', { class: 'view-head' }, h('h1', null, 'Analytics'), h('p', { class: 'lede' }, 'Every figure here is computed from exercises you have completed. Cortex does not estimate IQ or any neurological measure.')),
-    perf, h('div', { class: 'grid-2' }, base, sw), byEx, h('div', { class: 'grid-2' }, memory, recs), cal, weekly);
+    perf, h('div', { class: 'grid-2' }, base, sw), byEx, maths, h('div', { class: 'grid-2' }, memory, recs), cal, weekly);
 }
 function weekText(w) {
   const L = [`CORTEX — WEEKLY REPORT`, `${fmtDate(w.start, { month: 'long', day: 'numeric', year: 'numeric' })} to ${fmtDate(w.end, { month: 'long', day: 'numeric', year: 'numeric' })}`, '',
@@ -210,7 +219,7 @@ export function Settings() {
     const set = (v) => { d[ex] = Math.max(1, Math.min(30, v)); syncDurations(); changed(); };
     return h('li', null, h('span', null, META[ex].name), h('div', { class: 'stepper' }, h('button', { class: 'btn quiet sm', 'aria-label': `Less time for ${META[ex].name}`, onclick: () => set(d[ex] - 1) }, '−'), out, h('button', { class: 'btn quiet sm', 'aria-label': `More time for ${META[ex].name}`, onclick: () => set(d[ex] + 1) }, '+'))); });
   const durations = panel('Exercise durations', h('span', { class: 'meta' }, `${total} min total`), h('ul', { class: 'settings-list' }, durRows),
-    h('div', { class: 'row end' }, total !== 30 ? h('button', { class: 'btn quiet', onclick: () => { EXERCISES.forEach((e) => (d[e] = META[e].mins)); syncDurations(); changed(); } }, 'Restore the 30-minute default') : h('span', { class: 'meta' }, 'Default routine')),
+    h('div', { class: 'row end' }, total !== 45 ? h('button', { class: 'btn quiet', onclick: () => { EXERCISES.forEach((e) => (d[e] = META[e].mins)); syncDurations(); changed(); } }, 'Restore the 45-minute default') : h('span', { class: 'meta' }, 'Default routine')),
     h('p', { class: 'caption' }, 'Changes apply to exercises not yet started today.'));
 
   const themeSeg = h('div', { class: 'seg' }, [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']].map(([k, l]) => h('button', { class: S.settings.theme === k ? 'on' : '', 'aria-pressed': S.settings.theme === k, onclick: () => { S.settings.theme = k; changed(); } }, l)));

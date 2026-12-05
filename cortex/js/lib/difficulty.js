@@ -5,6 +5,7 @@ import { S } from '../store.js';
 import { dayDiff } from './util.js';
 import { ensureState, overallLevel } from './mathgen.js';
 import { retention } from './srs.js';
+import { DISCIPLINES } from './disciplines.js';
 
 export const MAX = { sudoku: 6, crossword: 5, thinking: 3 };
 const NEED_UP = { sudoku: 2, crossword: 2, thinking: 3 }, NEED_DOWN = 2, LAYOFF_DAYS = 10;
@@ -14,12 +15,14 @@ export function currentLevel(ex) {
   if (ex === 'math') return +overallLevel(ensureState(L)).toFixed(2);
   if (ex === 'chess') return L.rating;
   if (ex === 'recall') return L.newPerDay;
+  if (ex === 'challenge') { const v = DISCIPLINES.map((d) => (L.disc && L.disc[d] ? L.disc[d].level : 1)); return +(v.reduce((a, b) => a + b, 0) / v.length).toFixed(2); }
   return L.level;
 }
 export function levelLabel(ex, v = currentLevel(ex)) {
   if (ex === 'chess') return `Rating ${Math.round(v)}`;
   if (ex === 'recall') return `${v} new / day`;
   if (ex === 'math') return `Level ${Number(v).toFixed(1)}`;
+  if (ex === 'challenge') return `Level ${Number(v).toFixed(1)} of 4`;
   return `Level ${v} of ${MAX[ex]}`;
 }
 

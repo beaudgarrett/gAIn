@@ -45,7 +45,7 @@ setInterval(() => {
     r.lastShown = today(); save();
     const p = sessionProgress(ensureToday());
     if (!p.finished && !isTraining() && (document.hidden || !p.started)) {
-      const opts = { body: 'Your 30-minute cognitive session is ready.', icon: 'icons/icon-192.png', tag: 'cortex-daily' };
+      const opts = { body: 'Your 45-minute cognitive session is ready.', icon: 'icons/icon-192.png', tag: 'cortex-daily' };
       navigator.serviceWorker?.ready.then((reg) => reg.showNotification('Cortex', opts)).catch(() => new Notification('Cortex', opts));
     }
   }

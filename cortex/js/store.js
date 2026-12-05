@@ -2,7 +2,7 @@
 import { today } from './lib/util.js';
 
 const KEY = 'cortex.v1';
-export const EXERCISES = ['sudoku', 'crossword', 'math', 'chess', 'recall', 'thinking'];
+export const EXERCISES = ['sudoku', 'crossword', 'math', 'chess', 'recall', 'thinking', 'challenge'];
 export const META = {
   sudoku: { name: 'Sudoku', focus: 'Logical reasoning, pattern recognition', domain: 'Logical Reasoning', mins: 7 },
   crossword: { name: 'Crossword', focus: 'Verbal intelligence, memory retrieval', domain: 'Verbal Reasoning', mins: 5 },
@@ -10,6 +10,7 @@ export const META = {
   chess: { name: 'Chess Puzzles', focus: 'Strategic thinking, visualization', domain: 'Strategic Thinking', mins: 5 },
   recall: { name: 'Active Recall', focus: 'Long-term memory, knowledge retention', domain: 'Memory Retention', mins: 4 },
   thinking: { name: 'Critical Thinking', focus: 'Analysis, logic, and structured reasoning', domain: 'Critical Thinking', mins: 4 },
+  challenge: { name: 'Mathematical Challenge', focus: 'Deep problem solving, abstraction, proof', domain: 'Mathematical Reasoning', mins: 15 },
 };
 
 const fresh = () => ({
@@ -27,12 +28,14 @@ const fresh = () => ({
     math: { cats: {}, log: [] },
     chess: { rating: 1000, played: 0, log: [] },
     recall: { newPerDay: 2, log: [] },
+    challenge: { disc: {}, log: [] },
   },
   results: [],
   sessions: {},
   recall: { cards: {}, custom: [] },
   chess: { seen: [] },
   thinking: { seen: {} },
+  challenge: { history: [], struggles: [] },
   crossword: { vocab: {}, used: [] },
   unfinished: {},
 });

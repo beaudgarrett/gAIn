@@ -3,6 +3,7 @@
 import { S, EXERCISES, META } from '../store.js';
 import { today, addDays, dayDiff, weekStart, mean, parseDay } from './util.js';
 import { retention } from './srs.js';
+import { DISCIPLINES, DISC_NAMES } from './disciplines.js';
 
 export const MIN_DAY_SECS = 600; // a day counts as a training day at ≥10 active minutes, or a completed daily session
 
@@ -97,7 +98,7 @@ export function baseline() {
   };
 }
 
-export const RESPONSE_UNIT = { sudoku: 'per cell', crossword: 'per word', math: 'per problem', chess: 'per puzzle', recall: 'per answer', thinking: 'per problem' };
+export const RESPONSE_UNIT = { sudoku: 'per cell', crossword: 'per word', math: 'per problem', chess: 'per puzzle', recall: 'per answer', thinking: 'per problem', challenge: 'per problem' };
 
 export function exerciseSummary(ex) {
   const rs = S.results.filter((r) => r.ex === ex);
@@ -169,3 +170,13 @@ export function weekReport(start) {
   }).filter(Boolean);
   return { start, end, cur: c, prev: p, days: trained(start), prevDays: trained(prevStart), strongest: ranked[0] || null, weakest: ranked.length > 1 ? ranked[ranked.length - 1] : null, levelMoves, count: cur.length };
 }
+
+// Mathematical proficiency by discipline, straight from the challenge attempt history.
+export function mathProficiency() {
+  const H = (S.challenge && S.challenge.history) || [], disc = (S.levels.challenge && S.levels.challenge.disc) || {};
+  return DISCIPLINES.map((d) => {
+    const hh = H.filter((x) => x.d === d), n = hh.length, avg = (f) => (n ? hh.reduce((s, x) => s + f(x), 0) / n : null);
+    return { d, name: DISC_NAMES[d], n, accuracy: avg((x) => x.ok), hints: avg((x) => x.hints), secs: avg((x) => x.secs), score: avg((x) => x.score), level: disc[d] ? disc[d].level : 1, recent: hh.slice(-8).map((x) => x.score) };
+  });
+}
+export const challengeRevisits = () => ((S.challenge && S.challenge.struggles) || []).length;

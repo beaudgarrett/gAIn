@@ -10,8 +10,10 @@ import * as math from './ex/math.js';
 import * as chess from './ex/chess.js';
 import * as recall from './ex/recall.js';
 import * as thinking from './ex/thinking.js';
+import * as challenge from './ex/challenge.js';
+import { DailySummary } from './summary.js';
 
-const MODULES = { sudoku, crossword, math, chess, recall, thinking };
+const MODULES = { sudoku, crossword, math, chess, recall, thinking, challenge };
 const AUTO_ADVANCE = 8;
 let active = null;
 
@@ -25,7 +27,10 @@ export function ensureToday() {
     };
     save();
   }
-  return S.sessions[day];
+  // a session created before a new exercise existed gains the missing step, unless it is already closed
+  const s = S.sessions[day];
+  if (!s.finishedAt) for (const ex of EXERCISES) if (!s.steps.some((x) => x.ex === ex)) s.steps.push({ ex, status: 'pending', elapsed: 0, allotted: Math.round(S.settings.durations[ex] * 60), level: ex in MAX ? S.levels[ex].level : null, seed: `${day}:${ex}`, saved: null });
+  return s;
 }
 // Durations can be changed until an exercise has been started.
 export function syncDurations() {
@@ -66,7 +71,7 @@ function open(run) {
   root.append(h('header', { class: 'tr-head' }, h('div', { class: 'tr-left' }, title, dots), clock, h('div', { class: 'tr-actions' }, pauseBtn, run.kind === 'daily' ? extendBtn : null, skipBtn, exitBtn)), bar, stage, veil);
   document.body.append(root); document.body.classList.add('training');
 
-  let inst = null, paused = false, between = false, lastT = performance.now(), auto = null;
+  let inst = null, paused = false, between = false, reviewing = false, lastT = performance.now(), auto = null;
   const s = run.session, step = () => s.steps[s.idx];
   const loop = setInterval(() => { const now = performance.now(), dt = (now - lastT) / 1000; lastT = now; if (!paused && !between && inst) tick(Math.min(dt, 1.5)); }, 200);
   const onVis = () => { if (document.hidden && inst && !between) setPaused(true); };
@@ -94,14 +99,14 @@ function open(run) {
   }
   function mount() {
     const st = step(), m = META[st.ex];
-    between = false; st.status = 'active'; lastT = performance.now();
+    between = false; reviewing = false; skipBtn.textContent = run.kind === 'daily' ? 'Skip' : 'Finish'; st.status = 'active'; lastT = performance.now();
     title.textContent = run.kind === 'daily' ? m.name : `${m.name} · practice`;
     clear(dots); if (run.kind === 'daily') s.steps.forEach((x, i) => dots.append(h('i', { class: i === s.idx ? 'cur' : x.status === 'done' ? 'done' : x.status === 'skipped' ? 'skip' : '' })));
     [pauseBtn, extendBtn, skipBtn].forEach((b) => (b.disabled = false));
     inst = MODULES[st.ex].create({
       mode: run.kind, seed: st.seed, level: st.level, saved: st.saved, adaptive: !st.manual,
       elapsed: () => st.elapsed, onChange: () => { st.saved = inst ? inst.snapshot() : st.saved; save(); },
-      onComplete: () => setTimeout(() => inst && !between && finalize('complete'), 700),
+      onComplete: () => setTimeout(() => inst && (!between || reviewing) && finalize(reviewing ? 'time' : 'complete'), reviewing ? 0 : 700),
     });
     put(stage, inst.el); window.__cortexInst = inst; tick(0); inst.focus(); save();
   }
@@ -122,6 +127,10 @@ function open(run) {
   function timeUp() {
     // Time is up: hold the work on screen-state, offer an extension, otherwise move on automatically.
     between = true; const st = step(), m = META[st.ex];
+    if (inst.timeUp && inst.timeUp()) {   // the exercise shows its own review (e.g. the worked solution) before moving on
+      reviewing = true; clock.textContent = 'Time'; persist();
+      pauseBtn.disabled = extendBtn.disabled = true; skipBtn.textContent = 'Continue'; skipBtn.disabled = false; return;
+    }
     let left = AUTO_ADVANCE;
     const count = h('span', null, left), go = h('button', { class: 'btn', onclick: () => { clearInterval(auto); finalize('time'); } }, 'Continue');
     const more = h('button', { class: 'btn quiet', onclick: () => { clearInterval(auto); st.allotted = st.elapsed + 120; clear(veil); veil.hidden = true; between = false; lastT = performance.now(); inst.focus(); } }, 'Extend by 2 minutes');
@@ -158,11 +167,9 @@ function open(run) {
     auto = setInterval(() => { if (document.hidden) return; count.textContent = --left; if (left <= 0) go(); }, 1000);
   }
   function summary() {
-    const rows = s.steps.map((x) => { const r = S.results.find((q) => q.id === x.resultId); return h('li', null, h('span', null, META[x.ex].name), h('em', null, r ? r.summary : 'Skipped'), h('b', null, r ? `${r.score}%` : '—')); });
-    const secs = s.steps.reduce((n, x) => n + x.elapsed, 0), scored = s.steps.map((x) => S.results.find((q) => q.id === x.resultId)).filter(Boolean);
     title.textContent = 'Daily session'; clock.textContent = ''; clear(dots); bar.firstChild.style.width = '100%';
-    interstitial(h('div', { class: 'tr-card wide' }, h('p', { class: 'eyebrow' }, 'Session complete'), h('h2', null, scored.length ? `${Math.round(scored.reduce((n, r) => n + r.score, 0) / scored.length)}% across ${scored.length} exercise${scored.length === 1 ? '' : 's'}` : 'Session closed'),
-      h('p', null, `${Math.round(secs / 60)} minutes of training.`), h('ul', { class: 'tr-summary' }, rows), h('div', { class: 'row' }, h('button', { class: 'btn', onclick: close }, 'Return to dashboard'))));
+    interstitial(h('div', { class: 'tr-card wide' }, h('p', { class: 'eyebrow' }, 'Session complete'), h('h2', null, 'Today’s cognitive performance'),
+      DailySummary(today()), h('div', { class: 'row' }, h('button', { class: 'btn', onclick: close }, 'Return to dashboard'))));
   }
   function exit() {
     clearInterval(auto);

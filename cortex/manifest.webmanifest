@@ -1,7 +1,7 @@
 {
   "name": "Cortex",
   "short_name": "Cortex",
-  "description": "A daily thirty-minute cognitive training routine.",
+  "description": "A daily forty-five-minute cognitive training routine.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
