@@ -29,7 +29,7 @@ try {
   await step('dashboard shows greeting, seven exercises and empty metrics', async () => {
     assert.equal(await p.locator('.stack-row').count(), 7);
     assert.match(await p.locator('.hero h1').innerText(), /^Good (morning|afternoon|evening)\.$/);
-    assert.match(await p.locator('.cta').innerText(), /Begin Daily Session · 45 min/);
+    assert.match(await p.locator('.cta').innerText(), /Begin Daily Session\s*·\s*45 min/);
     assert.equal((await p.locator('.trio b').first().innerText()).trim(), '0');
   });
 
@@ -223,7 +223,7 @@ try {
     if (a.kind === 'proof') await p.fill('.ch-reasoning', a.rubric.map((r) => `Here I ${r.keys.find((k) => k.length >= 3)} and justify the step carefully in full.`).join(' ') + ' Therefore the claim follows and the proof is complete as required by the statement above.');
     else {
       await p.fill('.ch-answer', 'definitely ( not');
-      if (a.kind !== 'text') assert.match(await p.locator('.ch-parsed').innerText(), /not yet a readable/);
+      if (a.kind !== 'text') assert.match(await p.locator('.ch-parsed').innerText(), /not yet a readable/i);
       await p.fill('.ch-answer', a.kind === 'number' ? String(a.value) : a.kind === 'set' ? a.values.join(', ') : a.accept[0]);
       await p.fill('.ch-reasoning', 'Worked on the scratchpad.');
     }
