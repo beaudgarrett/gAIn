@@ -45,7 +45,7 @@ npm run test:e2e     # plays a full session in Chromium (needs Playwright instal
 - **Mathematical Challenge** (`js/lib/challenge.js`, `js/ex/challenge.js`) — 126 problems rotating through
   calculus, linear algebra, probability and statistics, discrete mathematics, logic and proof, algebra and
   number theory, and unconventional reasoning. Each discipline starts at undergraduate level and adapts
-  separately; missed or heavily hinted concepts are queued and revisited. Answers are typed in exact form
+  separately; missed or heavily hinted concepts are queued and revisited through a different problem on the same concept. Answers are typed in exact form
   (`pi/4`, `sqrt(2)`, `5/12`) and checked numerically by a small parser; proofs are assessed against the
   steps of a model argument, which you can correct. The session ends with a daily summary of strengths,
   weaknesses and long-term progress.
@@ -73,6 +73,6 @@ npm run test:e2e     # plays a full session in Chromium (needs Playwright instal
   no server to push them. Settings offers a daily calendar event as a dependable alternative.
 - Written reasoning is scored by rubric coverage and structure, with your own correction of the
   detected steps. It does not understand the argument the way a human marker would.
-- The challenge bank is finite (126 problems, about four months of daily use). After that, problems return
-  least-recently-seen first.
+- The challenge bank is finite (126 problems, about four months of daily use). Problems never
+  repeat: once all have been used the section shows “Problem bank out”.
 - Data lives in one browser. Use the JSON export to move between devices.

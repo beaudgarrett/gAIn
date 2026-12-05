@@ -83,4 +83,13 @@ test('selection and adaptivity: rotation, no repeats, promotion, easing, revisit
   let revisited = false;
   for (let i = 0; i < 6 && !revisited; i++) { const pk = CH.pick(`later${i}`); revisited = pk.revisit; if (!revisited) CH.recordOutcome(pk.problem, { correct: true, credit: 1, hints: 0, secs: 300 }); }
   assert.ok(revisited, 'a struggled concept is revisited');
+  // problems never repeat: once every one has been used the bank is out
+  const used = new Set(S.challenge.history.map((x) => x.id));
+  for (let i = 0; i < PROBLEMS.length + 5; i++) {
+    const pk = CH.pick(`drain${i}`); if (!pk.problem) break;
+    assert.ok(!used.has(pk.problem.id), `${pk.problem.id} was offered twice`); used.add(pk.problem.id);
+    CH.recordOutcome(pk.problem, { correct: i % 3 > 0, credit: 1, hints: 0, secs: 300 });
+  }
+  assert.equal(used.size, PROBLEMS.length, 'every problem is used exactly once');
+  assert.equal(CH.pick('after').problem, null, 'then the bank is out');
 });

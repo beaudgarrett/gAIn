@@ -1,5 +1,5 @@
 // Offline support: precache the whole app shell, serve cache-first, refresh in the background.
-const VERSION = 'cortex-v3';
+const VERSION = 'cortex-v4';
 const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'img/pieces.svg',
   'fonts/source-serif-4-latin-wght-normal.woff2', 'fonts/source-serif-4-latin-wght-italic.woff2', 'fonts/inter-latin-wght-normal.woff2',
   'js/app.js', 'js/store.js', 'js/session.js', 'js/views.js',

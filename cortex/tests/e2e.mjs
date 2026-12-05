@@ -365,6 +365,18 @@ try {
     await m.close();
   });
 
+  await step('mathematical challenge: an exhausted bank says so and never repeats a problem', async () => {
+    const c2 = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const q = await newPage(c2); await q.goto(URL_); await q.waitForSelector('.stack-row');
+    await q.evaluate(async () => { const m = await import('./js/store.js'), d = await import('./js/data/challenge/index.js'); m.S.challenge.history = d.PROBLEMS.map((x) => ({ id: x.id, d: x.d, ok: 1, day: '2026-01-01' })); m.saveNow(); });
+    await q.reload(); await q.waitForSelector('.stack-row');
+    await q.locator('.stack-row').nth(6).click();
+    await q.waitForSelector('.ch-out');
+    assert.equal(await q.locator('.ch-out h3').innerText(), 'Problem bank out');
+    assert.equal(await q.locator('.ch-statement').count(), 0);
+    await c2.close();
+  });
+
   await step('no console or page errors', async () => { assert.deepEqual(errors, []); });
 } finally {
   await browser.close(); server.kill();

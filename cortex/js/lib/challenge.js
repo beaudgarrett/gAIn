@@ -33,9 +33,8 @@ export function pick(seed, exclude = []) {
   if (due.length && H.length % REVISIT_EVERY === REVISIT_EVERY - 1) {
     const s = due[0];
     const sameConcept = PROBLEMS.filter((p) => fresh(p) && p.concept === s.concept && p.id !== s.id);
-    const again = byId(s.id);
-    const chosen = sameConcept.length ? R.pick(sameConcept) : again && !exclude.includes(s.id) && s.day <= addDays(day, -14) ? again : null;
-    if (chosen) return { problem: chosen, revisit: true };
+    // A struggled concept is revisited through a different, unseen problem; no problem is ever shown twice.
+    if (sameConcept.length) return { problem: R.pick(sameConcept), revisit: true };
   }
 
   const lastDisc = {}; H.forEach((h, i) => { lastDisc[h.d] = i; });
@@ -47,9 +46,8 @@ export function pick(seed, exclude = []) {
     const best = Math.min(...pool.map(cost));
     return { problem: R.pick(pool.filter((p) => cost(p) === best)), revisit: false };
   }
-  // every problem has been seen: return to the least recently attempted one in the due discipline
-  const d = order[0], pool = PROBLEMS.filter((p) => p.d === d && !exclude.includes(p.id)).sort((a, b) => lastSeen[a.id] - lastSeen[b.id]);
-  return { problem: pool[0] || PROBLEMS[0], revisit: true };
+  // every problem has been used: the bank is out, and nothing repeats
+  return { problem: null, revisit: false };
 }
 
 // Grades a submission. Returns { correct, credit 0..1, note, parsed?, hits? }.

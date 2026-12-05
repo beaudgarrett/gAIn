@@ -95,12 +95,26 @@ export function create(ctx) {
 
   function load() {
     if (st.cur && CH.byId(st.cur.id)) prob = CH.byId(st.cur.id);
-    else { const pk = CH.pick(ctx.seed, st.done); prob = pk.problem; st.cur = { id: prob.id, hints: 0, answer: '', reasoning: '', revisit: pk.revisit, carry: 0, pad: null }; }
+    else {
+      const pk = CH.pick(ctx.seed, st.done);
+      if (!pk.problem) return bankOut();
+      prob = pk.problem; st.cur = { id: prob.id, hints: 0, answer: '', reasoning: '', revisit: pk.revisit, carry: 0, pad: null };
+    }
     phase = 'work'; pending = null; startElapsed = ctx.elapsed();
     if (pad) pad.destroy();
     pad = scratchpad(st.cur.pad, () => { st.cur.pad = pad.state; ctx.onChange(); });
     st.cur.pad = pad.state; put(padHost, pad.el); requestAnimationFrame(() => pad.size());
     work(); paintStats();
+  }
+
+  // Every problem has been used. Problems never repeat, so there is nothing further to set.
+  function bankOut() {
+    prob = null; st.cur = null; pending = null; phase = 'out';
+    if (pad) { pad.destroy(); pad = null; }
+    clear(padHost); padHost.hidden = true; eyebrow.textContent = 'Mathematical Challenge';
+    put(page, h('article', { class: 'ch-card ch-out' }, h('h3', null, 'Problem bank out'),
+      h('div', { class: 'row end' }, h('button', { class: 'btn', onclick: () => ctx.onComplete() }, 'Continue'))));
+    paintStats();
   }
 
   function work() {
@@ -210,7 +224,7 @@ export function create(ctx) {
     snapshot() { if (st.cur && phase === 'work') st.cur.carry = elapsedHere(), startElapsed = ctx.elapsed(); return phase === 'work' ? st : { ...st, cur: null }; },
     unfinished: () => false,
     // Called by the session runner when the clock reaches zero: show the solution instead of moving straight on.
-    timeUp() { if (phase !== 'work') { timedOut = true; return true; } timedOut = true; finishProblem(false, true); if (!pending.answer.trim() && prob.answer.kind !== 'proof') pending.gaveUp = true; return true; },
+    timeUp() { if (phase === 'out') return false; if (phase !== 'work') { timedOut = true; return true; } timedOut = true; finishProblem(false, true); if (!pending.answer.trim() && prob.answer.kind !== 'proof') pending.gaveUp = true; return true; },
     result() {
       if (phase === 'work' && engaged()) { finishProblem(false, true); }
       commit();
